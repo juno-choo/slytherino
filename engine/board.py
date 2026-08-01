@@ -139,28 +139,60 @@ class Board:
 
         self._refresh_occupancy()
 
+    @staticmethod
+    def _validate_square(square: int) -> None:
+        if type(square) is not int:
+            raise TypeError("square must be an integer")
+
+        if not 0 <= square < 64:
+            raise ValueError(
+                f"square must be between 0 and 63, got {square}"
+            )
+
     # Returns piece at square (index)
-    def piece_at(self, square) -> str | None:
+    def piece_at(self, square: int) -> str | None:
+        self._validate_square(square)
+
         # Convert it into 64-bit number
         mask = 1 << square
 
         # Loop over all the bitboards and find if a piece is present
+        # Bitwise AND operator checks if bit matches, then a piece is there
         for piece, bitboard in self.piece_bitboards.items():
             if mask & bitboard:
                 return piece
 
         return None
 
-    # Tiny convenience helpers that keep later code readable.
-    def color_at(self, square):
-        pass
+    # Returns color of piece at location
+    def color_at(self, square: int) -> str | None:
+        self._validate_square(square)
 
-    def is_empty(self, square):
-        pass
+        mask = 1 << square
+
+        if mask & self.white_occupancy:
+            return "white"
+
+        if mask & self.black_occupancy:
+            return "black"
+
+        return None 
+
+    def is_empty(self, square: int) -> bool:
+        self._validate_square(square)
+
+        mask = 1 << square
+
+        return not (mask & self.white_occupancy) and not (mask & self.black_occupancy)
 
     # Needed before check detection.
-    def king_square(self, side):
-        pass
+    def king_square(self, side: str) -> int:
+        # TODO: Validate the input with error handling
+
+        king_bitboard = self.piece_bitboards["f{side}_king"]
+
+        # The king's location
+        return king_bitboard.bit_length() - 1
 
     # Attack detection should come before legal move generation.
     # Good internal order:
